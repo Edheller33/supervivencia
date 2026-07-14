@@ -1,20 +1,32 @@
 <!DOCTYPE html>
 <!--
   ============================================================
-  PROTOCOLO DE SUPERVIVENCIA v1.0
-  Arquitectura: Single-File PWA con Service Worker embebido
+  PROTOCOLO DE SUPERVIVENCIA v3.0
+  Arquitectura: PWA App-Shell (index.html + sw.js + manifest.webmanifest)
+  Auditoría PASEF v0.1 Alpha aplicada (P0-P3): ver App > PERFIL >
+  "ACERCA DEL SISTEMA" dentro de la app para el detalle de versión.
   Filosofía: Offline-First, Mobile-First, Batería-First
-  Paleta: Negro absoluto + Ámbar OLED + Verde fósforo
+  Paleta: Azul-grafito oscuro + acento azul acero (alta legibilidad
+  a luz solar directa) + modo claro alternativo (☼/☾ en cabecera)
   Fuente: Share Tech Mono (terminal táctico)
   ============================================================
   ADVERTENCIA LEGAL:
   Esta aplicación proporciona información educativa de preparación
   para emergencias basada en fuentes gubernamentales y científicas.
   No reemplaza evacuaciones oficiales ni instrucciones de autoridades.
+  Ver también: PERFIL > AVISO LEGAL dentro de la app.
   ============================================================
 -->
-<html lang="es" class="dark">
+<html lang="es">
 <head>
+  <script>
+    // Aplicar tema guardado antes del primer paint (evita flash).
+    try {
+      if (localStorage.getItem('protocolo_theme') === 'light') {
+        document.documentElement.classList.add('light');
+      }
+    } catch(e) {}
+  </script>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
   <meta name="theme-color" content="#000000"/>
@@ -30,99 +42,25 @@
   <title>PROTOCOLO DE SUPERVIVENCIA</title>
 
   <!-- ═══════════════════════════════════════════════════════
-       MANIFIESTO PWA embebido como Data URL
-       Incluye iconos SVG en Base64 para 192, 256 y 512px
+       MANIFIESTO PWA (P0 — corrección de auditoría)
+       Antes: generado en runtime como Blob URL. Los criterios
+       de instalabilidad de Chrome/Android son más fiables con
+       un <link rel="manifest"> ESTÁTICO presente al cargar el
+       documento. Ahora es un archivo real: manifest.webmanifest
   ═══════════════════════════════════════════════════════ -->
-  <script>
-  (function(){
-    // SVG base para iconos: símbolo de radiación estilizado sobre negro
-    const svgBase = (size) => {
-      const s = size;
-      const c = s/2;
-      const r1 = s*0.38;
-      const r2 = s*0.18;
-      const r3 = s*0.07;
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
-        <rect width="${s}" height="${s}" fill="#000000"/>
-        <circle cx="${c}" cy="${c}" r="${r1}" fill="none" stroke="#f59e0b" stroke-width="${s*0.025}"/>
-        <circle cx="${c}" cy="${c}" r="${r2}" fill="#f59e0b" opacity="0.9"/>
-        <circle cx="${c}" cy="${c}" r="${r3}" fill="#000000"/>
-        <path d="M${c} ${c-r1*1.1} A${r1*1.1} ${r1*1.1} 0 0 1 ${c+r1*1.1*0.866} ${c+r1*1.1*0.5}" fill="none" stroke="#f59e0b" stroke-width="${s*0.06}" stroke-linecap="round"/>
-        <path d="M${c+r1*1.1*0.866} ${c+r1*1.1*0.5} A${r1*1.1} ${r1*1.1} 0 0 1 ${c-r1*1.1*0.866} ${c+r1*1.1*0.5}" fill="none" stroke="#f59e0b" stroke-width="${s*0.06}" stroke-linecap="round"/>
-        <path d="M${c-r1*1.1*0.866} ${c+r1*1.1*0.5} A${r1*1.1} ${r1*1.1} 0 0 1 ${c} ${c-r1*1.1}" fill="none" stroke="#f59e0b" stroke-width="${s*0.06}" stroke-linecap="round"/>
-        <text x="${c}" y="${s*0.92}" fill="#f59e0b" font-family="monospace" font-size="${s*0.09}" text-anchor="middle" font-weight="bold">PROTOCOLO</text>
-      </svg>`;
-    };
-
-    // Convertir SVG a base64
-    const toB64 = (str) => btoa(unescape(encodeURIComponent(str)));
-
-    const icons = [192, 256, 512].map(size => ({
-      src: `data:image/svg+xml;base64,${toB64(svgBase(size))}`,
-      sizes: `${size}x${size}`,
-      type: "image/svg+xml",
-      purpose: "any maskable"
-    }));
-
-    const manifest = {
-      name: "Protocolo de Supervivencia",
-      short_name: "PROTOCOLO",
-      description: "Enciclopedia táctica offline para escenarios de colapso",
-      start_url: "./",
-      display: "standalone",
-      background_color: "#000000",
-      theme_color: "#2d7dd2",
-      orientation: "portrait-primary",
-      lang: "es",
-      categories: ["education", "utilities"],
-      icons: icons
-    };
-
-    const manifestBlob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
-    const manifestURL = URL.createObjectURL(manifestBlob);
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = manifestURL;
-    document.head.appendChild(link);
-
-    // Apple touch icon
-    const appleIcon = document.createElement('link');
-    appleIcon.rel = 'apple-touch-icon';
-    appleIcon.href = `data:image/svg+xml;base64,${toB64(svgBase(192))}`;
-    document.head.appendChild(appleIcon);
-  })();
-  </script>
+  <link rel="manifest" href="./manifest.webmanifest"/>
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOTIiIGhlaWdodD0iMTkyIiB2aWV3Qm94PSIwIDAgMTkyIDE5MiI+CjxyZWN0IHdpZHRoPSIxOTIiIGhlaWdodD0iMTkyIiBmaWxsPSIjMDAwMDAwIi8+CjxjaXJjbGUgY3g9Ijk2LjAiIGN5PSI5Ni4wIiByPSI3Mi45NjAwMDAwMDAwMDAwMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjU5ZTBiIiBzdHJva2Utd2lkdGg9IjQuODAwMDAwMDAwMDAwMDAxIi8+CjxjaXJjbGUgY3g9Ijk2LjAiIGN5PSI5Ni4wIiByPSIzNC41NiIgZmlsbD0iI2Y1OWUwYiIgb3BhY2l0eT0iMC45Ii8+CjxjaXJjbGUgY3g9Ijk2LjAiIGN5PSI5Ni4wIiByPSIxMy40NDAwMDAwMDAwMDAwMDEiIGZpbGw9IiMwMDAwMDAiLz4KPHBhdGggZD0iTTk2LjAgMTUuNzQzOTk5OTk5OTk5OTg2IEE4MC4yNTYwMDAwMDAwMDAwMSA4MC4yNTYwMDAwMDAwMDAwMSAwIDAgMSAxNjUuNTAxNjk2IDEzNi4xMjgwMDAwMDAwMDAwMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjU5ZTBiIiBzdHJva2Utd2lkdGg9IjExLjUyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTE2NS41MDE2OTYgMTM2LjEyODAwMDAwMDAwMDAxIEE4MC4yNTYwMDAwMDAwMDAwMSA4MC4yNTYwMDAwMDAwMDAwMSAwIDAgMSAyNi40OTgzMDM5OTk5OTk5OSAxMzYuMTI4MDAwMDAwMDAwMDEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y1OWUwYiIgc3Ryb2tlLXdpZHRoPSIxMS41MiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik0yNi40OTgzMDM5OTk5OTk5OSAxMzYuMTI4MDAwMDAwMDAwMDEgQTgwLjI1NjAwMDAwMDAwMDAxIDgwLjI1NjAwMDAwMDAwMDAxIDAgMCAxIDk2LjAgMTUuNzQzOTk5OTk5OTk5OTg2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmNTllMGIiIHN0cm9rZS13aWR0aD0iMTEuNTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8dGV4dCB4PSI5Ni4wIiB5PSIxNzYuNjQwMDAwMDAwMDAwMDEiIGZpbGw9IiNmNTllMGIiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTcuMjgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5QUk9UT0NPTE88L3RleHQ+Cjwvc3ZnPg=="/>
 
   <!-- ═══════════════════════════════════════════════════════
-       TAILWIND CSS 3 vía CDN
-       La configuración se define ANTES de cargar el CDN
-       usando la variable global tailwind.config para que
-       el script del CDN la recoja al inicializarse.
+       NOTA DE AUDITORÍA PASEF (P0):
+       La dependencia de Tailwind CSS vía CDN fue eliminada.
+       Auditoría confirmó 0 clases utilitarias de Tailwind en
+       uso real (todo el estilado usa las clases propias
+       .btn-tactical/.panel/.tag/etc. + estilos inline).
+       Cargar el runtime JIT de Tailwind era peso muerto y
+       una dependencia de red innecesaria — iba en contra del
+       propio principio offline-first del proyecto.
   ═══════════════════════════════════════════════════════ -->
-  <script>
-    // Definir config ANTES de que cargue el CDN de Tailwind.
-    // Tailwind CDN lee window.tailwind?.config al arrancar;
-    // si lo definimos aquí el parser lo tomará correctamente.
-    window.tailwind = window.tailwind || {};
-    window.tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            amber: { 400: '#fbbf24', 500: 'var(--warn2)', 600: '#d97706' },
-            green: { 400: '#4ade80', 500: '#22c55e' },
-            red:   { 500: '#ef4444', 600: '#dc2626' }
-          },
-          fontFamily: {
-            mono: ['"Share Tech Mono"', 'Courier New', 'monospace'],
-          },
-          minHeight: { touch: '48px' },
-          fontSize:  { 'xxs': '0.65rem' }
-        }
-      }
-    };
-  </script>
-  <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Fuente táctica terminal -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -159,6 +97,29 @@
       --success2: #4dd49a;
       --warn:     #d4a017;
       --warn2:    #f0b929;
+    }
+    /* ══════════════════════════════════════════════════════
+       PALETA CLARA (P1) — misma jerarquía de color, contraste
+       equivalente (>7:1 texto principal) para uso en exteriores
+       con luz solar directa. Se activa con <html class="light">
+       ────────────────────────────────────────────────────── */
+    html.light {
+      --bg:       #f4f1ea;
+      --surface:  #ffffff;
+      --surface2: #e8ecef;
+      --border:   #c7d0d8;
+      --border2:  #a9b6c1;
+      --accent:   #1f5ea8;
+      --accent2:  #2d7dd2;
+      --text1:    #16232f;
+      --text2:    #3d4f5e;
+      --text3:    #64758a;
+      --danger:   #c8431c;
+      --danger2:  #a8360f;
+      --success:  #1f8f5c;
+      --success2: #167048;
+      --warn:     #9c6f00;
+      --warn2:    #7a5700;
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -337,9 +298,14 @@
       border-bottom: 2px solid var(--accent);
       height: 56px;
       display: flex; align-items: center;
-      padding: 0 1rem;
+      padding: 0 0.75rem;
       z-index: 100;
-      gap: 0.5rem;
+      gap: 0.25rem;
+    }
+    @media (max-width: 360px) {
+      .header-bar { gap: 0.1rem; padding: 0 0.5rem; }
+      .header-bar #headerSub { display: none; }
+      .header-icon-btn { min-width: 28px; padding: 4px; }
     }
 
     /* ── CALCULADORA SLIDER ──────────────────────────────── */
@@ -394,19 +360,30 @@
 
     /* ── BADGE DE RED ────────────────────────────────────── */
     .offline-badge {
-      position: fixed; top: 12px; right: 72px;
       font-size: 0.55rem; padding: 2px 7px;
-      border-radius: 10px; z-index: 200;
+      border-radius: 10px;
       background: rgba(46,184,124,0.2);
       color: var(--success2);
       border: 1px solid rgba(46,184,124,0.5);
       font-weight: bold; letter-spacing: 0.08em;
+      white-space: nowrap;
     }
     .offline-badge.offline-no {
       background: rgba(232,93,47,0.2);
       color: var(--danger2);
       border-color: rgba(232,93,47,0.5);
     }
+
+    /* ── BOTONES DE ÍCONO DE CABECERA (P1) ───────────────── */
+    .header-icon-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text2); padding: 6px;
+      min-width: 32px; min-height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 4px;
+    }
+    .header-icon-btn:hover, .header-icon-btn:active { color: var(--accent2); background: var(--surface2); }
+    .header-icon-btn svg { width: 17px; height: 17px; }
 
     /* ── TEXTO CON COLOR CORPORATIVO ─────────────────────── */
     .text-accent   { color: var(--accent2) !important; }
@@ -441,22 +418,31 @@
     .tooltip-parent:active .tooltip { display: block; }
   </style>
 </head>
-<body class="scan-line dark">
+<body class="scan-line">
 
 <!-- ═══════════════════════════════════════════════════════════
      INDICADOR DE ESTADO DE RED
 ═══════════════════════════════════════════════════════════ -->
-<div id="networkBadge" class="offline-badge">● OFFLINE</div>
 
 <!-- ═══════════════════════════════════════════════════════════
      BARRA DE CABECERA
 ═══════════════════════════════════════════════════════════ -->
 <div class="header-bar">
   <span style="color:var(--accent2); font-size:1.1rem;">☢</span>
-  <div style="flex:1;">
+  <div style="flex:1; min-width:0;">
     <div style="font-size:0.75rem; letter-spacing:0.15em; color:var(--text1); font-weight:bold;">PROTOCOLO</div>
     <div style="font-size:0.55rem; color:var(--text3); letter-spacing:0.1em;" id="headerSub">SISTEMA OPERACIONAL</div>
   </div>
+  <div id="networkBadge" class="offline-badge">● OFFLINE</div>
+  <button class="header-icon-btn" onclick="App.openSearch()" aria-label="Buscar en el protocolo" title="Buscar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+  </button>
+  <button class="header-icon-btn" onclick="App.openActivity()" aria-label="Favoritos e historial" title="Favoritos e historial">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+  </button>
+  <button class="header-icon-btn" onclick="App.toggleTheme()" aria-label="Cambiar tema claro/oscuro" title="Tema" id="themeToggleBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+  </button>
   <div style="font-size:0.65rem; color:var(--text2);" id="headerClock">--:--</div>
 </div>
 
@@ -470,29 +456,29 @@
 <!-- ═══════════════════════════════════════════════════════════
      NAVEGACIÓN INFERIOR TÁCTICA
 ═══════════════════════════════════════════════════════════ -->
-<nav class="nav-bottom" id="navBottom">
-  <button class="nav-btn" data-view="home" onclick="App.nav('home')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+<nav class="nav-bottom" id="navBottom" role="navigation" aria-label="Navegación principal">
+  <button class="nav-btn" data-view="home" onclick="App.nav('home')" aria-label="Base">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
     BASE
   </button>
-  <button class="nav-btn" data-view="scenarios" onclick="App.nav('scenarios')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  <button class="nav-btn" data-view="scenarios" onclick="App.nav('scenarios')" aria-label="Escenarios de amenaza">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
     AMENAZA
   </button>
-  <button class="nav-btn" data-view="shelters" onclick="App.nav('shelters')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7"/><path d="M9 22V12h6v10"/><rect x="2" y="9" width="20" height="13" rx="1"/></svg>
+  <button class="nav-btn" data-view="shelters" onclick="App.nav('shelters')" aria-label="Refugios">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7"/><path d="M9 22V12h6v10"/><rect x="2" y="9" width="20" height="13" rx="1"/></svg>
     REFUGIO
   </button>
-  <button class="nav-btn" data-view="knowledge" onclick="App.nav('knowledge')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+  <button class="nav-btn" data-view="knowledge" onclick="App.nav('knowledge')" aria-label="Manual de conocimiento">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
     MANUAL
   </button>
-  <button class="nav-btn" data-view="calculator" onclick="App.nav('calculator')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+  <button class="nav-btn" data-view="calculator" onclick="App.nav('calculator')" aria-label="Calculadoras">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
     CÁLCULO
   </button>
-  <button class="nav-btn" data-view="profile" onclick="App.nav('profile')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+  <button class="nav-btn" data-view="profile" onclick="App.nav('profile')" aria-label="Perfil y configuración">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     PERFIL
   </button>
 </nav>
@@ -500,7 +486,7 @@
 <!-- ═══════════════════════════════════════════════════════════
      CAPA MODAL (para contenido de módulos detallados)
 ═══════════════════════════════════════════════════════════ -->
-<div id="modalOverlay" style="display:none; position:fixed; inset:0; background:rgba(10,16,22,0.96); z-index:500; overflow-y:auto; padding:0 0 80px 0;">
+<div id="modalOverlay" role="dialog" aria-modal="true" tabindex="-1" style="display:none; position:fixed; inset:0; background:rgba(10,16,22,0.96); z-index:500; overflow-y:auto; padding:0 0 80px 0;">
   <div id="modalContent" style="padding:1rem; max-width:600px; margin:0 auto;"></div>
 </div>
 
@@ -509,81 +495,37 @@
 ═══════════════════════════════════════════════════════════ -->
 <script>
 /* ═══════════════════════════════════════════════════════════
-   MÓDULO: SERVICE WORKER (embebido via Blob URL)
-   Estrategia: Cache-First con fallback offline total
-   La app es 100% funcional sin internet tras primer carga
+   MÓDULO: SERVICE WORKER
+   Corrección de auditoría PASEF (P0): el registro anterior vía
+   data: URL falla en la mayoría de navegadores modernos porque
+   el scriptURL de un SW debe ser same-origin http/https. Ahora
+   se registra el archivo real ./sw.js servido junto a esta app.
 ═══════════════════════════════════════════════════════════ */
-const SW_VERSION = 'protocolo-v2.0';
+const SW_VERSION = 'protocolo-v3.0';
 
-const swCode = `
-const CACHE = '${SW_VERSION}';
-const OFFLINE_URLS = ['/'];
-
-// Al instalar: cachea la página actual inmediatamente
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE).then(cache => {
-      // No fallamos si no se pueden cachear recursos externos
-      return cache.addAll(OFFLINE_URLS).catch(() => {});
-    }).then(() => self.skipWaiting())
-  );
-});
-
-// Al activar: limpia caches viejos
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
-});
-
-// Estrategia Cache-First: sirve desde cache, va a red si no hay
-self.addEventListener('fetch', e => {
-  // Solo interceptar GETs
-  if (e.request.method !== 'GET') return;
-  
-  e.respondWith(
-    caches.match(e.request).then(cached => {
-      if (cached) return cached;
-      
-      return fetch(e.request).then(response => {
-        // Cachear respuestas válidas (no errores, no opacas de cross-origin importantes)
-        if (response && response.status === 200) {
-          const clone = response.clone();
-          caches.open(CACHE).then(cache => cache.put(e.request, clone));
-        }
-        return response;
-      }).catch(() => {
-        // Si falla la red y no hay cache: responde con página offline básica
-        if (e.request.destination === 'document') {
-          return caches.match('/') || new Response(
-            '<html><body style="background:var(--surface);color:var(--warn2);font-family:monospace;padding:2rem;"><h1>OFFLINE</h1><p>Protocolo operacional en modo autónomo.</p></body></html>',
-            { headers: { 'Content-Type': 'text/html' } }
-          );
-        }
-      });
-    })
-  );
-});
-`;
-
-// Registrar Service Worker embebido.
-// Estrategia: intentar data: URL (más compatible que blob: en Android/Samsung).
-// Si falla silenciosamente — la app es 100% funcional sin SW, ya que toda la
-// lógica y el contenido están embebidos en este mismo archivo HTML.
 if ('serviceWorker' in navigator) {
-  try {
-    const swEncoded = 'data:application/javascript;base64,' + btoa(unescape(encodeURIComponent(swCode)));
-    navigator.serviceWorker.register(swEncoded, { scope: './' })
-      .then(reg => console.log('[SW] Registrado OK. Scope:', reg.scope))
-      .catch(() => {
-        // data: URL puede estar bloqueado en file:// — la app sigue operativa sin SW.
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => {
+        console.log('[SW] Registrado OK. Scope:', reg.scope);
+        // Detectar actualizaciones y avisar sin interrumpir al usuario
+        reg.addEventListener('updatefound', () => {
+          const nuevo = reg.installing;
+          if (!nuevo) return;
+          nuevo.addEventListener('statechange', () => {
+            if (nuevo.state === 'activated') {
+              App.notifyUpdate && App.notifyUpdate();
+            }
+          });
+        });
+      })
+      .catch(err => {
+        // La app sigue siendo utilizable sin SW (sin caché persistente offline).
+        console.warn('[SW] No se pudo registrar:', err);
       });
-  } catch(e) {
-    // Fallo silencioso: modo standalone sin Service Worker.
-  }
+  });
 }
+
 
 /* ═══════════════════════════════════════════════════════════
    MÓDULO: PERSISTENCIA (localStorage avanzado)
@@ -653,6 +595,168 @@ const Storage = {
   clearAll() {
     const keys = Object.keys(localStorage).filter(k => k.startsWith(this.PREFIX));
     keys.forEach(k => localStorage.removeItem(k));
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════
+   MÓDULO: IDB — Persistencia estructurada (IndexedDB)
+   Corrección de auditoría PASEF (P1): favoritos, historial,
+   overrides de contenido (editor) y progreso de ejercicios
+   necesitan un almacén estructurado y consultable — localStorage
+   se conserva solo para perfil/notas (dato simple, ya probado).
+   Diseño resistente: si IndexedDB no está disponible (navegador
+   antiguo, modo privado restrictivo), todas las operaciones
+   resuelven a valores vacíos sin romper la app (Robustez > 
+   Rendimiento, por orden de prioridad PASEF/SEM).
+═══════════════════════════════════════════════════════════ */
+const IDB = {
+  NAME: 'protocolo_idb',
+  VERSION: 1,
+  STORES: ['favorites', 'history', 'overrides', 'exercises'],
+  _dbPromise: null,
+
+  open() {
+    if (this._dbPromise) return this._dbPromise;
+    if (!('indexedDB' in window)) {
+      this._dbPromise = Promise.resolve(null);
+      return this._dbPromise;
+    }
+    this._dbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(this.NAME, this.VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          this.STORES.forEach(name => {
+            if (!db.objectStoreNames.contains(name)) {
+              db.createObjectStore(name, { keyPath: 'key' });
+            }
+          });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+    return this._dbPromise;
+  },
+
+  async put(store, value) {
+    const db = await this.open();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(value);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  },
+
+  async delete(store, key) {
+    const db = await this.open();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  },
+
+  async get(store, key) {
+    const db = await this.open();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  },
+
+  async getAll(store) {
+    const db = await this.open();
+    if (!db) return [];
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      } catch (e) { resolve([]); }
+    });
+  },
+
+  async clear(store) {
+    const db = await this.open();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
+};
+
+/* ── FAVORITOS: helpers de dominio sobre IDB ──────────────── */
+const Favorites = {
+  cache: [],
+
+  async load() {
+    this.cache = await IDB.getAll('favorites');
+    return this.cache;
+  },
+
+  isFav(type, id) {
+    return this.cache.some(f => f.type === type && f.id === id);
+  },
+
+  async toggle(type, id, label) {
+    const key = `${type}:${id}`;
+    if (this.isFav(type, id)) {
+      await IDB.delete('favorites', key);
+      this.cache = this.cache.filter(f => f.key !== key);
+      return false;
+    } else {
+      const entry = { key, type, id, label, ts: Date.now() };
+      await IDB.put('favorites', entry);
+      this.cache.push(entry);
+      return true;
+    }
+  }
+};
+
+/* ── HISTORIAL: helpers de dominio sobre IDB ──────────────── */
+const HistoryLog = {
+  MAX_ITEMS: 40,
+
+  async record(type, id, label) {
+    const key = `${type}:${id}`;
+    await IDB.put('history', { key, type, id, label, ts: Date.now() });
+    // Recorte suave: si excede el máximo, elimina el más antiguo
+    const all = await IDB.getAll('history');
+    if (all.length > this.MAX_ITEMS) {
+      const oldest = all.sort((a, b) => a.ts - b.ts)[0];
+      if (oldest) await IDB.delete('history', oldest.key);
+    }
+  },
+
+  async list() {
+    const all = await IDB.getAll('history');
+    return all.sort((a, b) => b.ts - a.ts);
+  },
+
+  async clear() {
+    await IDB.clear('history');
   }
 };
 
@@ -1316,6 +1420,188 @@ const KB = {
 };
 
 /* ═══════════════════════════════════════════════════════════
+   GUÍAS PASO A PASO / EJERCICIOS INTERACTIVOS (P2)
+   A diferencia de KB.knowledge (lectura), estos son checklists
+   con progreso persistente por paso — pensados para practicarse
+   antes de una crisis o ejecutarse durante un simulacro real.
+═══════════════════════════════════════════════════════════ */
+const EXERCISES = [
+  {
+    id: 'ex_earthquake',
+    icon: '🏚️',
+    title: 'SIMULACRO: TERREMOTO EN CASA',
+    tag: 'PRÁCTICA',
+    tagColor: 'amber',
+    desc: 'Ejercicio de 15-20 min para practicar con tu grupo la respuesta inmediata a un sismo.',
+    steps: [
+      'Identifica en cada habitación un punto "Agáchate-Cúbrete-Sujétate" (bajo mesa/escritorio robusto, lejos de vidrios y muebles altos).',
+      'Marca físicamente esos puntos (cinta, sticker) para que cualquier persona del grupo los reconozca sin pensar.',
+      'Practica la secuencia completa: Agáchate → Cúbrete la cabeza y cuello → Sujétate del mueble hasta que pare el movimiento.',
+      'Ensaya el conteo post-sismo: reunión en punto de encuentro exterior, verificación de que todos están presentes.',
+      'Revisa que el corte de gas, agua y electricidad esté identificado y que al menos 2 personas del grupo sepan operarlo.',
+      'Verifica que la mochila de 72h esté accesible (no enterrada en un clóset) y que el calzado esté cerca de la cama.'
+    ]
+  },
+  {
+    id: 'ex_evacuation',
+    icon: '🎒',
+    title: 'PLAN DE EVACUACIÓN FAMILIAR EN 72H',
+    tag: 'PLANIFICACIÓN',
+    tagColor: 'blue',
+    desc: 'Construye y valida un plan de salida rápida del hogar con tu grupo.',
+    steps: [
+      'Define 2 rutas de salida distintas desde tu vivienda (principal + alterna) por si una está bloqueada.',
+      'Elige un punto de encuentro cercano (a pie, <10 min) y uno lejano (fuera de la zona, por si hay que salir del área).',
+      'Asigna un contacto externo a la zona de riesgo — a veces es más fácil comunicarse fuera que dentro durante una crisis.',
+      'Prepara la mochila de 72h con documentos, agua, medicamentos y efectivo — revisa el módulo de AGUA y ALIMENTOS para cantidades.',
+      'Practica la ruta principal caminando con el grupo, cronometrando el tiempo real hasta el punto de encuentro.',
+      'Define quién lleva qué (documentos, botiquín, mochilas de menores) para no improvisar bajo estrés.'
+    ]
+  },
+  {
+    id: 'ex_water_cut',
+    icon: '🚱',
+    title: 'CORTE DE AGUA PROLONGADO',
+    tag: 'ESCASEZ',
+    tagColor: 'amber',
+    desc: 'Prepara tu vivienda para sobrevivir un corte de suministro de agua de varios días.',
+    steps: [
+      'Calcula tu necesidad diaria en la CALCULADORA (pestaña CÁLCULO) según personas y días objetivo.',
+      'Llena contenedores limpios (garrafones, tambos) ANTES de que se anuncie el corte — no esperes al último momento.',
+      'Identifica y asegura las fuentes internas: tanque de inodoro superior, calentador de agua, tuberías del piso más alto.',
+      'Verifica que tengas al menos un método de purificación disponible (cloro doméstico o capacidad de hervir agua).',
+      'Establece una regla de racionamiento visible para el grupo (litros/persona/día) para evitar consumo desigual.',
+      'Define el protocolo de higiene mínima con agua reducida (toallitas, gel, lavado por partes) — ver módulo MEDICINA.'
+    ]
+  },
+  {
+    id: 'ex_firstaid_kit',
+    icon: '💊',
+    title: 'ARMA TU BOTIQUÍN BÁSICO',
+    tag: 'PREPARACIÓN',
+    tagColor: 'green',
+    desc: 'Ensambla y verifica un botiquín funcional para tu grupo, paso a paso.',
+    steps: [
+      'Reúne material de control de hemorragias: gasas estériles, vendas elásticas, torniquete o tela resistente.',
+      'Añade material de curación básica: antiséptico, curitas de varios tamaños, guantes desechables, tijeras.',
+      'Incluye medicamentos esenciales: analgésico/antiinflamatorio, antidiarreico, antihistamínico, y los de uso personal del grupo.',
+      'Revisa fechas de caducidad de todo el contenido — márcalas en el calendario para revisión cada 6 meses.',
+      'Guarda una copia en papel de alergias, tipos de sangre y medicamentos crónicos de cada integrante del grupo.',
+      'Ubica el botiquín en un sitio fijo conocido por TODOS, no solo por quien lo armó.'
+    ]
+  }
+];
+
+/* ═══════════════════════════════════════════════════════════
+   CAPA Content — Editor / Overrides (P2)
+   Corrección de auditoría PASEF: separa el contenido base
+   (curado, verificado) de las adiciones del usuario, para que
+   el Editor nunca pueda corromper o borrar el contenido base.
+   - Módulos personalizados: se guardan completos en overrides.
+   - Notas personales sobre un módulo base: se guardan aparte
+     y se muestran adjuntas, sin tocar el contenido original.
+═══════════════════════════════════════════════════════════ */
+const Content = {
+  customCache: [],
+  notesCache: {},
+
+  async loadAll() {
+    const all = await IDB.getAll('overrides');
+    this.customCache = all.filter(o => o.key.startsWith('custom_knowledge:'));
+    this.notesCache = {};
+    all.filter(o => o.key.startsWith('note:')).forEach(o => {
+      this.notesCache[o.refId] = o.text;
+    });
+  },
+
+  // Todos los módulos de conocimiento: base + personalizados
+  allKnowledge() {
+    const custom = this.customCache.map(o => o.data);
+    return [...KB.knowledge, ...custom];
+  },
+
+  findKnowledge(id) {
+    return this.allKnowledge().find(k => k.id === id);
+  },
+
+  isCustom(id) {
+    return this.customCache.some(o => o.data && o.data.id === id);
+  },
+
+  async saveCustomModule(mod) {
+    const clean = { ...mod, content: sanitizeUserHtml(mod.content) };
+    const key = `custom_knowledge:${clean.id}`;
+    await IDB.put('overrides', { key, data: clean });
+    await this.loadAll();
+  },
+
+  async deleteCustomModule(id) {
+    await IDB.delete('overrides', `custom_knowledge:${id}`);
+    await this.loadAll();
+  },
+
+  getNote(refId) {
+    return this.notesCache[refId] || '';
+  },
+
+  async saveNote(refId, text) {
+    const key = `note:${refId}`;
+    if (!text.trim()) {
+      await IDB.delete('overrides', key);
+    } else {
+      await IDB.put('overrides', { key, refId, text });
+    }
+    await this.loadAll();
+  }
+};
+
+/* ── BÚSQUEDA: utilidades ──────────────────────────────────── */
+function stripHtml(html) {
+  return String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function normalizeSearch(str) {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // quitar acentos
+}
+
+const Search = {
+  // Construye el índice en cada búsqueda (dataset pequeño; no requiere
+  // indexación persistente — prioridad Claridad sobre Optimización
+  // prematura, según orden de PASEF/SEM).
+  buildIndex() {
+    const items = [];
+    KB.scenarios.forEach(s => items.push({
+      type: 'scenario', id: s.id, title: s.title, icon: s.icon,
+      text: normalizeSearch(`${s.title} ${s.desc} ${(s.immediate||[]).join(' ')}`)
+    }));
+    Content.allKnowledge().forEach(k => items.push({
+      type: 'knowledge', id: k.id, title: k.title, icon: k.icon,
+      text: normalizeSearch(`${k.title} ${stripHtml(k.content)}`)
+    }));
+    EXERCISES.forEach(ex => items.push({
+      type: 'exercise', id: ex.id, title: ex.title, icon: ex.icon,
+      text: normalizeSearch(`${ex.title} ${ex.desc} ${ex.steps.join(' ')}`)
+    }));
+    (SHELTERS_JA.locations || []).forEach(s => items.push({
+      type: 'shelter', id: s.id, title: s.name, icon: '🏠',
+      text: normalizeSearch(`${s.name} ${s.address||''} ${s.notes||''}`)
+    }));
+    return items;
+  },
+
+  run(query) {
+    const q = normalizeSearch(query).trim();
+    if (q.length < 2) return [];
+    const terms = q.split(/\s+/).filter(Boolean);
+    return this.buildIndex()
+      .filter(item => terms.every(t => item.text.includes(t)))
+      .slice(0, 40);
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════
    ESTADO DE LA APLICACIÓN
    Todo el estado se persiste automáticamente en localStorage
 ═══════════════════════════════════════════════════════════ */
@@ -1579,6 +1865,7 @@ const SHELTERS_JA = {
 
 const State = {
   currentView: 'home',
+  knowledgeTab: 'modules',
   profile: Storage.get('profile', null),
   inventory: Storage.get('inventory', {}),
   notes: Storage.get('notes', ''),
@@ -1619,7 +1906,7 @@ const Views = {
             <div style="font-size:0.65rem; letter-spacing:0.25em; color:var(--text3); margin-bottom:0.25rem;">SISTEMA OPERACIONAL</div>
             <div style="font-size:1.4rem; letter-spacing:0.1em; color:var(--warn2); font-weight:bold; margin-bottom:0.5rem;">PROTOCOLO DE</div>
             <div style="font-size:1.4rem; letter-spacing:0.1em; color:var(--warn2); font-weight:bold;">SUPERVIVENCIA</div>
-            <div style="font-size:0.7rem; color:var(--text3); margin-top:0.5rem; letter-spacing:0.1em;">VERSIÓN 1.0 — OFFLINE READY</div>
+            <div style="font-size:0.7rem; color:var(--text3); margin-top:0.5rem; letter-spacing:0.1em;">VERSIÓN 3.0 — OFFLINE READY</div>
           </div>
 
           <div class="panel panel-danger" style="margin-bottom:1rem;">
@@ -1825,6 +2112,7 @@ const Views = {
             <div style="display:flex; align-items:center; gap:0.5rem; width:100%;">
               <span style="font-size:1.2rem;">${s.icon}</span>
               <span style="font-size:0.85rem; flex:1;">${s.title}</span>
+              ${Favorites.isFav('scenario', s.id) ? '<span style="color:var(--warn2); font-size:0.8rem;">★</span>' : ''}
               <span class="tag tag-${s.color==='red'?'red':'amber'}">${s.level}</span>
             </div>
             <div style="font-size:0.68rem; color:${s.color==='red'?'var(--danger2)':'var(--text2)'}; margin-top:0.25rem; padding-left:1.7rem;">
@@ -1837,23 +2125,46 @@ const Views = {
   },
 
   /* ── VISTA: MANUAL DE CONOCIMIENTO ────────────────────── */
-  knowledge() {
+  knowledge(tab = 'modules') {
+    const allK = Content.allKnowledge();
     return `
       <div style="padding:1rem;">
         <div class="section-title">ENCICLOPEDIA TÁCTICA</div>
         <p style="font-size:0.72rem; color:var(--text3); margin-bottom:1rem;">
-          Módulos de conocimiento técnico basados en fuentes primarias. Disponibles 100% sin conexión.
+          Módulos de conocimiento y guías prácticas. Disponibles 100% sin conexión.
         </p>
-        ${KB.knowledge.map(k => `
-          <button class="btn-tactical" onclick="App.showKnowledge('${k.id}')" 
-            style="margin-bottom:0.5rem; align-items:flex-start; flex-direction:column; padding:1rem; gap:0.25rem;">
-            <div style="display:flex; align-items:center; gap:0.5rem; width:100%;">
-              <span style="font-size:1.1rem;">${k.icon}</span>
-              <span style="font-size:0.85rem; flex:1;">${k.title}</span>
-              <span class="tag tag-${k.tagColor}">${k.tag}</span>
-            </div>
-          </button>
-        `).join('')}
+
+        <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+          <button class="btn-tactical ${tab==='modules'?'active':''}" onclick="App.knowledgeTab('modules')" style="justify-content:center;">📖 MÓDULOS</button>
+          <button class="btn-tactical ${tab==='guides'?'active':''}" onclick="App.knowledgeTab('guides')" style="justify-content:center;">✓ GUÍAS</button>
+        </div>
+
+        ${tab === 'modules' ? `
+          ${allK.map(k => `
+            <button class="btn-tactical" onclick="App.showKnowledge('${k.id}')" 
+              style="margin-bottom:0.5rem; align-items:flex-start; flex-direction:column; padding:1rem; gap:0.25rem;">
+              <div style="display:flex; align-items:center; gap:0.5rem; width:100%;">
+                <span style="font-size:1.1rem;">${k.icon}</span>
+                <span style="font-size:0.85rem; flex:1;">${escapeHtml(k.title)}</span>
+                ${Favorites.isFav('knowledge', k.id) ? '<span style="color:var(--warn2); font-size:0.8rem;">★</span>' : ''}
+                <span class="tag tag-${k.tagColor}">${k.tag}</span>
+              </div>
+            </button>
+          `).join('')}
+          <button class="btn-tactical" onclick="App.openEditor()" style="justify-content:center; margin-top:0.5rem; border-style:dashed;">✎ EDITOR DE CONTENIDO — CREAR MÓDULO PERSONALIZADO</button>
+        ` : `
+          ${EXERCISES.map(ex => `
+            <button class="btn-tactical" onclick="App.showExercise('${ex.id}')" 
+              style="margin-bottom:0.5rem; align-items:flex-start; flex-direction:column; padding:1rem; gap:0.25rem;">
+              <div style="display:flex; align-items:center; gap:0.5rem; width:100%;">
+                <span style="font-size:1.1rem;">${ex.icon}</span>
+                <span style="font-size:0.85rem; flex:1;">${escapeHtml(ex.title)}</span>
+                <span class="tag tag-${ex.tagColor}">${ex.tag}</span>
+              </div>
+              <div style="font-size:0.68rem; color:var(--text2); margin-top:0.15rem; padding-left:1.6rem;">${escapeHtml(ex.desc)}</div>
+            </button>
+          `).join('')}
+        `}
       </div>
     `;
   },
@@ -2038,6 +2349,18 @@ const Views = {
         ` : `<p style="font-size:0.75rem; color:var(--text3); margin-bottom:1rem;">Sin perfil configurado.</p>`}
 
         <hr class="divider"/>
+        <div class="section-title">ACCESOS RÁPIDOS</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:1rem;">
+          <button class="btn-tactical" onclick="App.openSearch()" style="justify-content:center;">🔍 BUSCAR</button>
+          <button class="btn-tactical" onclick="App.openActivity('favorites')" style="justify-content:center;">★ FAVORITOS</button>
+          <button class="btn-tactical" onclick="App.openActivity('history')" style="justify-content:center;">🕐 HISTORIAL</button>
+          <button class="btn-tactical" onclick="App.openEditor()" style="justify-content:center;">✎ EDITOR</button>
+        </div>
+        <button class="btn-tactical" onclick="App.toggleTheme()" style="margin-bottom:1rem; justify-content:center;">
+          ☼/☾ ALTERNAR MODO CLARO / OSCURO
+        </button>
+
+        <hr class="divider"/>
         <div class="section-title">EXPORTAR / RESPALDAR DATOS</div>
         <p style="font-size:0.72rem; color:var(--text3); margin-bottom:0.75rem;">
           Exporta todos tus datos como texto plano. Copia el texto manualmente a papel o a otro dispositivo.
@@ -2050,18 +2373,24 @@ const Views = {
         <div class="section-title">ACERCA DEL SISTEMA</div>
         <div class="panel">
           <p style="font-size:0.7rem; color:var(--text3); margin:0; line-height:1.6;">
-            PROTOCOLO DE SUPERVIVENCIA v1.0<br/>
-            Arquitectura: PWA Single-File Offline-First<br/>
-            Service Worker: Cache-First (Blob URL)<br/>
-            Persistencia: localStorage<br/>
-            UI: Tailwind CSS 3 · Share Tech Mono<br/>
+            PROTOCOLO DE SUPERVIVENCIA v3.0<br/>
+            Arquitectura: PWA Offline-First (app-shell + sw.js)<br/>
+            Service Worker: Cache-First, same-origin<br/>
+            Persistencia: localStorage (perfil/notas) + IndexedDB (favoritos, historial, contenido personalizado)<br/>
+            UI: CSS propio · Share Tech Mono<br/>
+            Marco de ingeniería: PASEF v0.1 Alpha<br/>
             <br/>
             Fuentes de información: FEMA, CDC, Kearny NWSS,<br/>
             US Army FM 21-76, OPS/OMS, Protección Civil MX,<br/>
-            IAEA Nuclear Safety Standards.<br/>
-            <br/>
-            Esta aplicación es educativa. No reemplaza<br/>
-            instrucciones de autoridades de emergencia.
+            IAEA Nuclear Safety Standards.
+          </p>
+        </div>
+
+        <hr class="divider"/>
+        <div class="section-title" style="color:var(--danger2);">AVISO LEGAL</div>
+        <div class="panel panel-danger">
+          <p style="font-size:0.7rem; color:var(--danger2); margin:0; line-height:1.6;">
+            Esta aplicación proporciona información educativa de preparación para emergencias, basada en fuentes gubernamentales y científicas públicas. <strong>No reemplaza evacuaciones oficiales ni instrucciones de autoridades.</strong> Ante una emergencia real, sigue siempre las indicaciones de Protección Civil y servicios de emergencia de tu localidad.
           </p>
         </div>
 
@@ -2196,6 +2525,9 @@ const Modals = {
             <div style="font-size:0.75rem; color:var(--danger2);">${s.title}</div>
           </div>
           <span class="tag tag-${s.color==='red'?'red':'amber'}">${s.level}</span>
+          <button class="header-icon-btn" onclick="App.toggleFav('scenario','${s.id}','${escapeHtml(s.title)}')" aria-label="Marcar como favorito" style="color:${Favorites.isFav('scenario', s.id) ? 'var(--warn2)' : 'var(--text3)'};">
+            <svg viewBox="0 0 24 24" fill="${Favorites.isFav('scenario', s.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
         </div>
 
         <div style="padding:1rem; padding-top:1.5rem;">
@@ -2209,20 +2541,206 @@ const Modals = {
   },
 
   knowledge(id) {
-    const k = KB.knowledge.find(x => x.id === id);
+    const k = Content.findKnowledge(id);
     if (!k) return '';
+    const isCustom = Content.isCustom(id);
+    const note = Content.getNote(id);
     return `
       <div>
         <div class="header-bar" style="position:sticky; top:0; z-index:10;">
           <button onclick="App.closeModal()" style="background:none; border:none; color:var(--warn2); font-size:1rem; cursor:pointer; padding:0.5rem;">←</button>
-          <div style="flex:1;">
-            <div style="font-size:0.65rem; letter-spacing:0.15em; color:var(--text3);">MÓDULO DE CONOCIMIENTO</div>
-            <div style="font-size:0.75rem; color:var(--warn2);">${k.title}</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:0.65rem; letter-spacing:0.15em; color:var(--text3);">${isCustom ? 'MÓDULO PERSONALIZADO' : 'MÓDULO DE CONOCIMIENTO'}</div>
+            <div style="font-size:0.75rem; color:var(--warn2);">${escapeHtml(k.title)}</div>
           </div>
           <span class="tag tag-${k.tagColor}">${k.tag}</span>
+          <button class="header-icon-btn" onclick="App.toggleFav('knowledge','${k.id}','${escapeHtml(k.title)}')" aria-label="Marcar como favorito" style="color:${Favorites.isFav('knowledge', k.id) ? 'var(--warn2)' : 'var(--text3)'};">
+            <svg viewBox="0 0 24 24" fill="${Favorites.isFav('knowledge', k.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
+          ${isCustom ? `<button class="header-icon-btn" onclick="App.editCustomModule('${k.id}')" aria-label="Editar módulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>` : ''}
         </div>
         <div style="padding:1rem; padding-top:1.5rem;">
           ${k.content}
+
+          <hr class="divider"/>
+          <div class="section-title">NOTA PERSONAL</div>
+          <p style="font-size:0.68rem; color:var(--text3); margin-bottom:0.5rem;">Visible solo para ti. No modifica el contenido oficial del módulo.</p>
+          <textarea id="knowledgeNote" style="font-size:0.75rem; min-height:70px; resize:vertical;" placeholder="Agrega una observación, ajuste local o recordatorio..."
+            onchange="Content.saveNote('${k.id}', this.value)">${escapeHtml(note)}</textarea>
+        </div>
+      </div>
+    `;
+  },
+
+  // ── GUÍA/EJERCICIO INTERACTIVO (P2) ──────────────────────
+  async exercise(id) {
+    const ex = EXERCISES.find(x => x.id === id);
+    if (!ex) return '';
+    const progress = await IDB.get('exercises', id);
+    const checked = (progress && progress.checkedSteps) || [];
+    const pct = Math.round((checked.length / ex.steps.length) * 100);
+
+    return `
+      <div>
+        <div class="header-bar" style="position:sticky; top:0; z-index:10;">
+          <button onclick="App.closeModal()" style="background:none; border:none; color:var(--warn2); font-size:1rem; cursor:pointer; padding:0.5rem;">←</button>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:0.65rem; letter-spacing:0.15em; color:var(--text3);">GUÍA INTERACTIVA</div>
+            <div style="font-size:0.75rem; color:var(--warn2);">${escapeHtml(ex.title)}</div>
+          </div>
+          <span class="tag tag-${ex.tagColor}">${ex.tag}</span>
+        </div>
+        <div style="padding:1rem; padding-top:1.5rem;">
+          <div class="panel panel-blue" style="margin-bottom:1rem;">
+            <p style="font-size:0.75rem; color:var(--text1); margin:0 0 0.5rem 0;">${escapeHtml(ex.desc)}</p>
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%; background:var(--accent);"></div></div>
+            <div style="font-size:0.65rem; color:var(--text3); margin-top:0.25rem;">${checked.length} de ${ex.steps.length} pasos completados (${pct}%)</div>
+          </div>
+
+          <div class="section-title">PASOS</div>
+          ${ex.steps.map((step, i) => {
+            const sid = `s${i}`;
+            const isChecked = checked.includes(sid);
+            return `
+              <button class="btn-tactical ${isChecked ? 'active' : ''}" onclick="App.toggleExerciseStep('${ex.id}','${sid}')" style="margin-bottom:0.5rem; align-items:flex-start; text-align:left;">
+                <span style="font-size:1rem; min-width:1.4rem;">${isChecked ? '✓' : '○'}</span>
+                <span style="font-size:0.78rem; ${isChecked ? 'color:var(--text3); text-decoration:line-through;' : 'color:var(--text1);'}">${escapeHtml(step)}</span>
+              </button>
+            `;
+          }).join('')}
+
+          ${pct === 100 ? `
+            <div class="panel panel-green" style="margin-top:0.5rem;">
+              <p style="font-size:0.75rem; color:var(--success2); margin:0;">✓ Ejercicio completado. Puedes reiniciarlo cuando quieras volver a practicarlo.</p>
+            </div>
+            <button class="btn-tactical" onclick="App.resetExercise('${ex.id}')" style="margin-top:0.5rem; justify-content:center;">↺ REINICIAR PROGRESO</button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  },
+
+  // ── RESULTADOS DE BÚSQUEDA (P1) ──────────────────────────
+  searchResults(query, results) {
+    const typeLabel = { scenario: 'AMENAZA', knowledge: 'MANUAL', shelter: 'REFUGIO', exercise: 'GUÍA' };
+    const typeIcon  = { scenario: '⚡', knowledge: '📖', shelter: '🏠', exercise: '✓' };
+    return `
+      <div>
+        <div class="header-bar" style="position:sticky; top:0; z-index:10;">
+          <button onclick="App.closeModal()" style="background:none; border:none; color:var(--warn2); font-size:1rem; cursor:pointer; padding:0.5rem;">←</button>
+          <div style="flex:1;"><div style="font-size:0.75rem; color:var(--text1);">BUSCADOR</div></div>
+        </div>
+        <div style="padding:1rem; padding-top:1.5rem;">
+          <input type="text" id="searchInput" placeholder="Buscar en escenarios, manual, refugios, guías..." value="${escapeHtml(query)}"
+            oninput="App.runSearch(this.value)" style="margin-bottom:1rem;" autofocus/>
+          ${query.length < 2 ? `
+            <p style="font-size:0.72rem; color:var(--text3);">Escribe al menos 2 caracteres para buscar en toda la base de conocimiento.</p>
+          ` : results.length === 0 ? `
+            <p style="font-size:0.72rem; color:var(--text3);">Sin resultados para "${escapeHtml(query)}".</p>
+          ` : results.map(r => `
+            <button class="btn-tactical" onclick="App.openSearchResult('${r.type}','${r.id}')" style="margin-bottom:0.5rem;">
+              <span style="font-size:1rem;">${typeIcon[r.type]}</span>
+              <span style="flex:1; text-align:left;">
+                <div style="font-size:0.8rem;">${escapeHtml(r.title)}</div>
+                <div style="font-size:0.6rem; color:var(--text3); letter-spacing:0.1em;">${typeLabel[r.type]}</div>
+              </span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  // ── FAVORITOS / HISTORIAL (P1) ───────────────────────────
+  async activity(tab = 'favorites') {
+    const typeLabel = { scenario: 'AMENAZA', knowledge: 'MANUAL', shelter: 'REFUGIO', exercise: 'GUÍA' };
+    const typeIcon  = { scenario: '⚡', knowledge: '📖', shelter: '🏠', exercise: '✓' };
+    const favs = tab === 'favorites' ? Favorites.cache.slice().sort((a,b) => b.ts - a.ts) : [];
+    const hist = tab === 'history' ? await HistoryLog.list() : [];
+    const items = tab === 'favorites' ? favs : hist;
+
+    return `
+      <div>
+        <div class="header-bar" style="position:sticky; top:0; z-index:10;">
+          <button onclick="App.closeModal()" style="background:none; border:none; color:var(--warn2); font-size:1rem; cursor:pointer; padding:0.5rem;">←</button>
+          <div style="flex:1;"><div style="font-size:0.75rem; color:var(--text1);">ACTIVIDAD</div></div>
+        </div>
+        <div style="padding:1rem; padding-top:1.5rem;">
+          <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+            <button class="btn-tactical ${tab==='favorites'?'active':''}" onclick="App.openActivity('favorites')" style="justify-content:center;">★ FAVORITOS</button>
+            <button class="btn-tactical ${tab==='history'?'active':''}" onclick="App.openActivity('history')" style="justify-content:center;">🕐 HISTORIAL</button>
+          </div>
+          ${items.length === 0 ? `
+            <p style="font-size:0.72rem; color:var(--text3);">${tab==='favorites' ? 'Aún no tienes favoritos. Toca la estrella ★ dentro de cualquier módulo para guardarlo aquí.' : 'Aún no hay historial de navegación.'}</p>
+          ` : items.map(it => `
+            <button class="btn-tactical" onclick="App.openSearchResult('${it.type}','${it.id}')" style="margin-bottom:0.5rem;">
+              <span style="font-size:1rem;">${typeIcon[it.type] || '•'}</span>
+              <span style="flex:1; text-align:left;">
+                <div style="font-size:0.8rem;">${escapeHtml(it.label || it.id)}</div>
+                <div style="font-size:0.6rem; color:var(--text3); letter-spacing:0.1em;">${typeLabel[it.type] || it.type} · ${new Date(it.ts).toLocaleString('es',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>
+              </span>
+            </button>
+          `).join('')}
+          ${tab === 'history' && items.length ? `<button class="btn-tactical btn-danger" onclick="App.clearHistory()" style="justify-content:center; margin-top:0.5rem;">🗑 BORRAR HISTORIAL</button>` : ''}
+        </div>
+      </div>
+    `;
+  },
+
+  // ── EDITOR DE CONTENIDO (P2) ─────────────────────────────
+  editorList() {
+    const customs = Content.customCache.map(o => o.data);
+    return `
+      <div>
+        <div class="header-bar" style="position:sticky; top:0; z-index:10;">
+          <button onclick="App.closeModal()" style="background:none; border:none; color:var(--warn2); font-size:1rem; cursor:pointer; padding:0.5rem;">←</button>
+          <div style="flex:1;"><div style="font-size:0.75rem; color:var(--text1);">EDITOR DE CONTENIDO</div></div>
+        </div>
+        <div style="padding:1rem; padding-top:1.5rem;">
+          <div class="panel panel-blue" style="margin-bottom:1rem;">
+            <p style="font-size:0.72rem; color:var(--text2); margin:0;">
+              Crea tus propios módulos de conocimiento (protocolos locales, notas de tu zona, procedimientos de tu grupo). El contenido base curado del MANUAL no puede borrarse desde aquí — solo tus módulos personalizados.
+            </p>
+          </div>
+          <button class="btn-tactical btn-green" onclick="App.editCustomModule(null)" style="justify-content:center; margin-bottom:1rem;">+ NUEVO MÓDULO PERSONALIZADO</button>
+          ${customs.length === 0 ? `
+            <p style="font-size:0.72rem; color:var(--text3);">Aún no has creado módulos personalizados.</p>
+          ` : customs.map(m => `
+            <button class="btn-tactical" onclick="App.editCustomModule('${m.id}')" style="margin-bottom:0.5rem;">
+              <span style="font-size:1.1rem;">${m.icon || '📝'}</span>
+              <span style="flex:1; text-align:left; font-size:0.8rem;">${escapeHtml(m.title)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  },
+
+  editForm(mod) {
+    const isNew = !mod;
+    const m = mod || { id: '', icon: '📝', title: '', tag: 'PERSONAL', tagColor: 'gray', content: '' };
+    return `
+      <div>
+        <div class="header-bar" style="position:sticky; top:0; z-index:10;">
+          <button onclick="App.openEditor()" style="background:none; border:none; color:var(--warn2); font-size:1rem; cursor:pointer; padding:0.5rem;">←</button>
+          <div style="flex:1;"><div style="font-size:0.75rem; color:var(--text1);">${isNew ? 'NUEVO MÓDULO' : 'EDITAR MÓDULO'}</div></div>
+        </div>
+        <div style="padding:1rem; padding-top:1.5rem;">
+          <div class="section-title">ICONO (emoji)</div>
+          <input type="text" id="editIcon" value="${escapeHtml(m.icon)}" maxlength="4" style="margin-bottom:1rem;"/>
+
+          <div class="section-title">TÍTULO</div>
+          <input type="text" id="editTitle" value="${escapeHtml(m.title)}" maxlength="60" style="margin-bottom:1rem;"/>
+
+          <div class="section-title">ETIQUETA</div>
+          <input type="text" id="editTag" value="${escapeHtml(m.tag)}" maxlength="20" style="margin-bottom:1rem;"/>
+
+          <div class="section-title">CONTENIDO</div>
+          <p style="font-size:0.65rem; color:var(--text3); margin-bottom:0.4rem;">Texto plano o HTML simple (párrafos con &lt;p&gt;, listas con &lt;ul&gt;&lt;li&gt;).</p>
+          <textarea id="editContent" style="font-size:0.75rem; min-height:180px;" placeholder="<p>Contenido del módulo...</p>">${escapeHtml(m.content)}</textarea>
+
+          <button class="btn-tactical btn-green" onclick="App.saveCustomModule('${m.id}')" style="justify-content:center; margin-top:1rem;">✓ GUARDAR MÓDULO</button>
+          ${!isNew ? `<button class="btn-tactical btn-danger" onclick="App.deleteCustomModule('${m.id}')" style="justify-content:center; margin-top:0.5rem;">🗑 ELIMINAR MÓDULO</button>` : ''}
         </div>
       </div>
     `;
@@ -2234,21 +2752,59 @@ const Modals = {
    Gestiona navegación, cálculos y estado global
 ═══════════════════════════════════════════════════════════ */
 const App = {
+  updateAvailable: false,
 
   // Inicializar la aplicación
-  init() {
+  async init() {
     this.updateClock();
     setInterval(() => this.updateClock(), 1000);
     this.checkNetwork();
     window.addEventListener('online', () => this.checkNetwork());
     window.addEventListener('offline', () => this.checkNetwork());
-    this.nav('home');
+
+    // Cargar datos estructurados (IndexedDB) antes del primer render,
+    // para que favoritos y contenido personalizado aparezcan ya
+    // reflejados desde la primera vista (sin parpadeo de estado).
+    await Promise.all([Favorites.load(), Content.loadAll()]);
+
+    // Vista inicial: respeta el hash de la URL si es válido (deep-link),
+    // si no, arranca en 'home'.
+    const validViews = ['home','scenarios','shelters','knowledge','calculator','profile'];
+    const initialView = validViews.includes(location.hash.replace('#','')) ? location.hash.replace('#','') : 'home';
+    this.nav(initialView, false);
+
+    // Botón "atrás" nativo: navega entre vistas o cierra modal/overlays
+    window.addEventListener('popstate', (e) => {
+      if (document.getElementById('modalOverlay').style.display !== 'none') {
+        this.closeModal();
+        return;
+      }
+      const v = location.hash.replace('#','');
+      if (validViews.includes(v)) this.nav(v, false);
+    });
+
     // Auto-calcular valores en calculadora
     setTimeout(() => {
       this.calcRad();
       this.calcWater();
       this.calcCal();
     }, 100);
+  },
+
+  // Aviso no intrusivo de que hay una versión nueva cacheada
+  notifyUpdate() {
+    if (this.updateAvailable) return;
+    this.updateAvailable = true;
+    const sub = document.getElementById('headerSub');
+    if (sub) {
+      sub.innerHTML = '<span style="color:var(--success2); cursor:pointer;" onclick="location.reload()">⟳ NUEVA VERSIÓN — TOCA PARA ACTUALIZAR</span>';
+    }
+  },
+
+  // Alternar modo claro/oscuro (P1)
+  toggleTheme() {
+    const isLight = document.documentElement.classList.toggle('light');
+    try { localStorage.setItem('protocolo_theme', isLight ? 'light' : 'dark'); } catch(e) {}
   },
 
   // Actualizar reloj en header
@@ -2282,7 +2838,7 @@ const App = {
   },
 
   // Navegar entre vistas principales
-  nav(viewName) {
+  nav(viewName, pushHash = true) {
     State.currentView = viewName;
     const main = document.getElementById('mainContent');
     if (!main) return;
@@ -2291,13 +2847,20 @@ const App = {
     this.closeModal();
 
     // Renderizar vista
-    const html = Views[viewName] ? Views[viewName]() : '<div style="padding:1rem">Vista no encontrada</div>';
+    const html = viewName === 'knowledge'
+      ? Views.knowledge(State.knowledgeTab || 'modules')
+      : (Views[viewName] ? Views[viewName]() : '<div style="padding:1rem">Vista no encontrada</div>');
     main.innerHTML = `<div class="fade-in">${html}</div>`;
 
     // Actualizar nav activo
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.view === viewName);
     });
+
+    // Sincronizar con la URL (deep-link + soporte real de botón atrás)
+    if (pushHash && location.hash.replace('#','') !== viewName) {
+      history.pushState({ view: viewName }, '', `#${viewName}`);
+    }
 
     // Inicializar calculadoras si aplica
     if (viewName === 'calculator') {
@@ -2352,28 +2915,160 @@ const App = {
 
   // Mostrar modal de escenario
   showScenario(id) {
+    const s = KB.scenarios.find(x => x.id === id);
     const overlay = document.getElementById('modalOverlay');
     const content = document.getElementById('modalContent');
     if (!overlay || !content) return;
     content.innerHTML = Modals.scenario(id);
     overlay.style.display = 'block';
     overlay.scrollTop = 0;
+    if (s) HistoryLog.record('scenario', id, s.title);
   },
 
   // Mostrar modal de conocimiento
   showKnowledge(id) {
+    const k = Content.findKnowledge(id);
     const overlay = document.getElementById('modalOverlay');
     const content = document.getElementById('modalContent');
     if (!overlay || !content) return;
     content.innerHTML = Modals.knowledge(id);
     overlay.style.display = 'block';
     overlay.scrollTop = 0;
+    if (k) HistoryLog.record('knowledge', id, k.title);
+  },
+
+  // Mostrar modal de guía/ejercicio interactivo (P2)
+  async showExercise(id) {
+    const ex = EXERCISES.find(x => x.id === id);
+    const overlay = document.getElementById('modalOverlay');
+    const content = document.getElementById('modalContent');
+    if (!overlay || !content) return;
+    content.innerHTML = await Modals.exercise(id);
+    overlay.style.display = 'block';
+    overlay.scrollTop = 0;
+    if (ex) HistoryLog.record('exercise', id, ex.title);
+  },
+
+  // Alternar paso completado de un ejercicio y re-renderizar
+  async toggleExerciseStep(exId, stepId) {
+    const current = (await IDB.get('exercises', exId)) || { key: exId, checkedSteps: [] };
+    const idx = current.checkedSteps.indexOf(stepId);
+    if (idx >= 0) current.checkedSteps.splice(idx, 1);
+    else current.checkedSteps.push(stepId);
+    current.key = exId;
+    current.updatedAt = Date.now();
+    await IDB.put('exercises', current);
+    document.getElementById('modalContent').innerHTML = await Modals.exercise(exId);
+  },
+
+  async resetExercise(exId) {
+    if (!confirm('¿Reiniciar el progreso de este ejercicio?')) return;
+    await IDB.put('exercises', { key: exId, checkedSteps: [] });
+    document.getElementById('modalContent').innerHTML = await Modals.exercise(exId);
+  },
+
+  // ── FAVORITOS ─────────────────────────────────────────────
+  async toggleFav(type, id, label) {
+    await Favorites.toggle(type, id, label);
+    // Re-render del modal activo para reflejar el nuevo estado de la estrella
+    if (type === 'scenario') document.getElementById('modalContent').innerHTML = Modals.scenario(id);
+    else if (type === 'knowledge') document.getElementById('modalContent').innerHTML = Modals.knowledge(id);
+    else if (type === 'shelter') this.showShelter(id, true);
+  },
+
+  // ── BUSCADOR (P1) ─────────────────────────────────────────
+  openSearch() {
+    const overlay = document.getElementById('modalOverlay');
+    const content = document.getElementById('modalContent');
+    if (!overlay || !content) return;
+    content.innerHTML = Modals.searchResults('', []);
+    overlay.style.display = 'block';
+    overlay.scrollTop = 0;
+    setTimeout(() => document.getElementById('searchInput')?.focus(), 50);
+  },
+
+  runSearch(query) {
+    const results = Search.run(query);
+    const content = document.getElementById('modalContent');
+    if (content) content.innerHTML = Modals.searchResults(query, results);
+    // Devolver el foco al input tras re-renderizar
+    setTimeout(() => {
+      const inp = document.getElementById('searchInput');
+      if (inp) { inp.focus(); inp.selectionStart = inp.selectionEnd = inp.value.length; }
+    }, 0);
+  },
+
+  openSearchResult(type, id) {
+    if (type === 'scenario') this.showScenario(id);
+    else if (type === 'knowledge') this.showKnowledge(id);
+    else if (type === 'shelter') this.showShelter(id);
+    else if (type === 'exercise') this.showExercise(id);
+  },
+
+  // ── ACTIVIDAD: FAVORITOS / HISTORIAL (P1) ────────────────
+  async openActivity(tab = 'favorites') {
+    const overlay = document.getElementById('modalOverlay');
+    const content = document.getElementById('modalContent');
+    if (!overlay || !content) return;
+    content.innerHTML = await Modals.activity(tab);
+    overlay.style.display = 'block';
+    overlay.scrollTop = 0;
+  },
+
+  async clearHistory() {
+    if (!confirm('¿Borrar todo el historial de navegación?')) return;
+    await HistoryLog.clear();
+    document.getElementById('modalContent').innerHTML = await Modals.activity('history');
+  },
+
+  // ── EDITOR DE CONTENIDO (P2) ─────────────────────────────
+  openEditor() {
+    const overlay = document.getElementById('modalOverlay');
+    const content = document.getElementById('modalContent');
+    if (!overlay || !content) return;
+    content.innerHTML = Modals.editorList();
+    overlay.style.display = 'block';
+    overlay.scrollTop = 0;
+  },
+
+  editCustomModule(id) {
+    const mod = id ? Content.customCache.find(o => o.data.id === id)?.data : null;
+    document.getElementById('modalContent').innerHTML = Modals.editForm(mod);
+  },
+
+  async saveCustomModule(existingId) {
+    const icon = document.getElementById('editIcon')?.value.trim() || '📝';
+    const title = document.getElementById('editTitle')?.value.trim();
+    const tag = document.getElementById('editTag')?.value.trim() || 'PERSONAL';
+    const contentHtml = document.getElementById('editContent')?.value.trim();
+
+    if (!title || !contentHtml) {
+      alert('Completa al menos el título y el contenido.');
+      return;
+    }
+
+    const id = existingId || ('custom_' + Date.now().toString(36));
+    await Content.saveCustomModule({ id, icon, title, tag, tagColor: 'gray', content: contentHtml });
+    this.openEditor();
+  },
+
+  async deleteCustomModule(id) {
+    if (!confirm('¿Eliminar este módulo personalizado? Esta acción no se puede deshacer.')) return;
+    await Content.deleteCustomModule(id);
+    this.openEditor();
   },
 
   // Cerrar modal
   closeModal() {
     const overlay = document.getElementById('modalOverlay');
     if (overlay) overlay.style.display = 'none';
+  },
+
+  // ── MANUAL: ALTERNAR PESTAÑA MÓDULOS/GUÍAS (P2) ──────────
+  knowledgeTab(tab) {
+    State.knowledgeTab = tab;
+    const main = document.getElementById('mainContent');
+    if (main) main.innerHTML = `<div class="fade-in">${Views.knowledge(tab)}</div>`;
   },
 
   // ── REFUGIOS: FILTRO POR CATEGORÍA ───────────────────────
@@ -2386,7 +3081,7 @@ const App = {
   },
 
   // ── REFUGIOS: DETALLE DE UBICACIÓN ───────────────────────
-  showShelter(id) {
+  showShelter(id, skipHistory) {
     const s = SHELTERS_JA.locations.find(x => x.id === id);
     if (!s) return;
     const cat = SHELTERS_JA.categories.find(c => c.id === s.cat);
@@ -2400,16 +3095,20 @@ const App = {
       <div>
         <div class="header-bar" style="position:sticky; top:0; z-index:10;">
           <button onclick="App.closeModal()" style="background:none; border:none; color:var(--accent2); font-size:1rem; cursor:pointer; padding:0.5rem;">←</button>
-          <div style="flex:1;">
+          <div style="flex:1; min-width:0;">
             <div style="font-size:0.6rem; color:var(--text3); letter-spacing:0.15em;">REFUGIO / ALBERGUE</div>
             <div style="font-size:0.72rem; color:var(--text1);">${s.muni}</div>
           </div>
           <span class="tag ${cat.tag}">${s.cat}: ${cat.label}</span>
+          <button class="header-icon-btn" onclick="App.toggleFav('shelter','${s.id}','${escapeHtml(s.name)}')" aria-label="Marcar como favorito" style="color:${Favorites.isFav('shelter', s.id) ? 'var(--warn2)' : 'var(--text3)'};">
+            <svg viewBox="0 0 24 24" fill="${Favorites.isFav('shelter', s.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
         </div>
         <div style="padding:1rem; padding-top:1.5rem;">
           <div style="font-size:1rem; color:var(--text1); font-weight:bold; margin-bottom:0.5rem;">${s.name}</div>
 
           <div class="panel panel-blue" style="margin-bottom:0.75rem;">
+
             <div class="section-title">DIRECCIÓN</div>
             <div style="font-size:0.8rem; color:var(--text1);">📍 ${s.address}</div>
             <div style="font-size:0.7rem; color:var(--text2); margin-top:0.25rem;">Municipio: ${s.muni}</div>
@@ -2458,6 +3157,7 @@ const App = {
     `;
     overlay.style.display = 'block';
     overlay.scrollTop = 0;
+    if (!skipHistory) HistoryLog.record('shelter', id, s.name);
   },
 
   // ── CALCULADORA: REGLA DEL 7-10 ──────────────────────────
@@ -2586,16 +3286,24 @@ function escapeHtml(str) {
     .replace(/"/g,'&quot;');
 }
 
+// Sanitización defensiva del HTML que el usuario escribe en el Editor
+// de contenido (P2). No es un parser HTML completo, pero elimina los
+// vectores de ejecución de script más comunes (auto-XSS por HTML
+// pegado desde una fuente no confiable) — Seguridad antes que
+// funcionalidad, según el orden de prioridades PASEF/SecEM.
+function sanitizeUserHtml(html) {
+  return String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
+    .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
+    .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
+    .replace(/\son\w+\s*=\s*[^\s>]+/gi, '')
+    .replace(/javascript:/gi, '');
+}
+
 // Cerrar modal al presionar fuera del contenido
 document.getElementById('modalOverlay').addEventListener('click', function(e) {
   if (e.target === this) App.closeModal();
-});
-
-// Gestión de botón "atrás" del dispositivo
-window.addEventListener('popstate', () => {
-  if (document.getElementById('modalOverlay').style.display !== 'none') {
-    App.closeModal();
-  }
 });
 
 /* ═══════════════════════════════════════════════════════════
@@ -2605,4 +3313,3 @@ document.addEventListener('DOMContentLoaded', () => App.init());
 </script>
 </body>
 </html>
-<!--
