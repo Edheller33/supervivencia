@@ -261,7 +261,7 @@
       position: fixed; bottom: 0; left: 0; right: 0;
       background: var(--surface);
       border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(6, 1fr);
+      display: grid; grid-template-columns: repeat(7, 1fr);
       z-index: 100;
       padding-bottom: env(safe-area-inset-bottom, 0);
     }
@@ -273,7 +273,8 @@
       cursor: pointer;
       color: var(--text3);
       font-size: 0.5rem;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.03em;
+      min-width: 0;
       transition: color 0.15s, background 0.15s;
       padding: 8px 2px;
       border: none;
@@ -418,7 +419,7 @@
     .tooltip-parent:active .tooltip { display: block; }
   
 /* ══ v3.1 · VOZ (TTS) + ZONA ZEN ═══════════════════════════ */
-#ttsDock{position:fixed;right:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:650;display:flex;gap:6px;align-items:center}
+#ttsDock{touch-action:none;user-select:none;-webkit-user-select:none;position:fixed;right:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:650;display:flex;gap:6px;align-items:center}
 #ttsDock button{min-height:46px;min-width:46px;padding:0 14px;border-radius:23px;border:1px solid var(--accent2);background:var(--accent);color:#fff;font-family:inherit;font-size:.72rem;letter-spacing:.08em;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45)}
 #ttsDock button.alt{background:var(--surface2);color:var(--text1);border-color:var(--border2)}
 #ttsDock button.on{background:var(--danger);border-color:var(--danger2)}
@@ -431,6 +432,7 @@
 .zen-hud{display:flex;justify-content:space-between;font-size:.72rem;color:var(--text2);margin:.4rem 0}
 @media (prefers-reduced-motion:reduce){#zBreath{transition:none}}
 
+  #ttsDock .grip{min-width:34px;padding:0 6px;font-size:1rem;cursor:grab;opacity:.9}
   </style>
 </head>
 <body class="scan-line">
@@ -3410,11 +3412,39 @@ const Voz = {
   toast(m){ const s=document.getElementById('headerSub'); if(!s) return; const o=s.innerHTML; s.textContent=m; setTimeout(()=>{ s.innerHTML=o; },3500); },
   render(){
     let d = document.getElementById('ttsDock');
-    if (!d) { d = document.createElement('div'); d.id='ttsDock'; d.className='no-tts'; document.body.appendChild(d); }
+    if (!d) { d = document.createElement('div'); d.id='ttsDock'; d.className='no-tts'; document.body.appendChild(d); Voz.drag(d); }
     if (!this.ok) { d.style.display='none'; return; }
-    d.innerHTML = this.on
+    const grip = `<button class="alt grip" aria-label="Arrastrar para mover" title="Arrastra para mover · doble toque: posición original">⠿</button>`;
+    d.innerHTML = grip + (this.on
       ? `<button class="alt" onclick="Voz.speed(-.1)" aria-label="Más lento">−</button><button class="alt" aria-label="Velocidad">${this.rate}x</button><button class="alt" onclick="Voz.speed(.1)" aria-label="Más rápido">+</button><button class="alt" onclick="Voz.pause()">${this.paused?'▶':'⏸'}</button><button class="on" onclick="Voz.stop()">⏹ PARAR</button>`
-      : `<button onclick="Voz.start()" aria-label="Escuchar esta sección">🔊 ESCUCHAR</button>`;
+      : `<button onclick="Voz.start()" aria-label="Escuchar esta sección">🔊 ESCUCHAR</button>`);
+    Voz.place(d, LS.get('protocolo_dock', null));
+  },
+  place(d, pos){
+    if (!pos) { d.style.left = d.style.top = ''; d.style.right = '10px'; d.style.bottom = 'calc(78px + env(safe-area-inset-bottom,0px))'; return; }
+    const w = d.offsetWidth, h = d.offsetHeight;
+    const x = Math.min(Math.max(4, pos.fx * innerWidth), innerWidth - w - 4);
+    const y = Math.min(Math.max(60, pos.fy * innerHeight), innerHeight - h - 4);
+    d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.right = 'auto'; d.style.bottom = 'auto';
+  },
+  drag(d){
+    let down = false, moved = false, sx, sy, ox, oy;
+    d.addEventListener('pointerdown', e => { down = true; moved = false; sx = e.clientX; sy = e.clientY; const r = d.getBoundingClientRect(); ox = r.left; oy = r.top; });
+    window.addEventListener('pointermove', e => {
+      if (!down) return;
+      if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) < 10) return;
+      moved = true;
+      Voz.place(d, { fx:(ox + e.clientX - sx) / innerWidth, fy:(oy + e.clientY - sy) / innerHeight });
+      e.preventDefault();
+    }, { passive:false });
+    const end = () => {
+      if (down && moved) { const r = d.getBoundingClientRect(); LS.set('protocolo_dock', { fx:r.left / innerWidth, fy:r.top / innerHeight }); }
+      down = false; setTimeout(() => { moved = false; }, 50);
+    };
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    d.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+    d.addEventListener('dblclick', e => { if (e.target.closest('.grip')) { try { localStorage.removeItem('protocolo_dock'); } catch(_){} Voz.place(d, null); } });
+    window.addEventListener('resize', () => Voz.place(d, LS.get('protocolo_dock', null)));
   }
 };
 window.Voz = Voz;
